@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { ipcMain, app } from 'electron'
 import {
   getSettings,
   updateSettings,
@@ -271,5 +271,10 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle('export:csv', async () => {
     return await exportCsv()
+  })
+
+  // ─── App Control ────────────────────────────────────────────────────────────
+  ipcMain.handle('app:quit', () => {
+    app.quit()
   })
 }

@@ -32,6 +32,99 @@
   --shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 
   --font-mono: 'Menlo', 'Monaco', 'Courier New', monospace;
+
+  --badge-api-ok-bg: rgba(16, 185, 129, 0.15);
+  --badge-api-ok-color: #34d399;
+  --badge-api-ok-border: rgba(16, 185, 129, 0.3);
+
+  --badge-api-stale-bg: rgba(245, 158, 11, 0.15);
+  --badge-api-stale-color: #fbbf24;
+  --badge-api-stale-border: rgba(245, 158, 11, 0.3);
+
+  --badge-api-error-bg: rgba(239, 68, 68, 0.15);
+  --badge-api-error-color: #f87171;
+  --badge-api-error-border: rgba(239, 68, 68, 0.3);
+
+  --badge-api-offline-bg: rgba(107, 114, 128, 0.15);
+  --badge-api-offline-color: #9ca3af;
+  --badge-api-offline-border: rgba(107, 114, 128, 0.3);
+
+  --badge-poll-running-bg: rgba(59, 130, 246, 0.15);
+  --badge-poll-running-color: #93c5fd;
+  --badge-poll-running-border: rgba(59, 130, 246, 0.3);
+
+  --badge-poll-paused-bg: rgba(107, 114, 128, 0.15);
+  --badge-poll-paused-color: #9ca3af;
+  --badge-poll-paused-border: rgba(107, 114, 128, 0.3);
+
+  --badge-poll-error-bg: rgba(239, 68, 68, 0.15);
+  --badge-poll-error-color: #f87171;
+  --badge-poll-error-border: rgba(239, 68, 68, 0.3);
+
+  --table-hover-bg: rgba(255, 255, 255, 0.02);
+  --table-border-bottom: rgba(45, 49, 84, 0.5);
+}
+
+[data-theme="light"] {
+  --bg-primary: #f4f6f9;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #eaedf4;
+  --bg-elevated: #e2e6f0;
+  --border: #d2d6e2;
+  --border-light: #b8becf;
+  --text-primary: #1a1e26;
+  --text-secondary: #4a5468;
+  --text-muted: #7e8b9f;
+  --accent-gold: #c27d00;
+  --accent-gold-light: #f5a623;
+  --accent-gold-dark: #996200;
+
+  --status-wait: #71717a;
+  --status-buy-hit: #d97706;
+  --status-buy-hit-bg: rgba(217, 119, 6, 0.12);
+  --status-bought: #2563eb;
+  --status-bought-bg: rgba(37, 99, 235, 0.08);
+  --status-sell-hit: #059669;
+  --status-sell-hit-bg: rgba(5, 150, 105, 0.12);
+  --status-disabled: #e4e4e7;
+
+  --profit-positive: #059669;
+  --profit-negative: #dc2626;
+  --buy-color: #2563eb;
+  --sell-color: #059669;
+
+  --shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+
+  --badge-api-ok-bg: rgba(5, 150, 105, 0.1);
+  --badge-api-ok-color: #059669;
+  --badge-api-ok-border: rgba(5, 150, 105, 0.2);
+
+  --badge-api-stale-bg: rgba(217, 119, 6, 0.1);
+  --badge-api-stale-color: #d97706;
+  --badge-api-stale-border: rgba(217, 119, 6, 0.2);
+
+  --badge-api-error-bg: rgba(220, 38, 38, 0.1);
+  --badge-api-error-color: #dc2626;
+  --badge-api-error-border: rgba(220, 38, 38, 0.2);
+
+  --badge-api-offline-bg: rgba(113, 113, 122, 0.1);
+  --badge-api-offline-color: #71717a;
+  --badge-api-offline-border: rgba(113, 113, 122, 0.2);
+
+  --badge-poll-running-bg: rgba(37, 99, 235, 0.1);
+  --badge-poll-running-color: #2563eb;
+  --badge-poll-running-border: rgba(37, 99, 235, 0.2);
+
+  --badge-poll-paused-bg: rgba(113, 113, 122, 0.1);
+  --badge-poll-paused-color: #71717a;
+  --badge-poll-paused-border: rgba(113, 113, 122, 0.2);
+
+  --badge-poll-error-bg: rgba(220, 38, 38, 0.1);
+  --badge-poll-error-color: #dc2626;
+  --badge-poll-error-border: rgba(220, 38, 38, 0.2);
+
+  --table-hover-bg: rgba(0, 0, 0, 0.02);
+  --table-border-bottom: rgba(210, 214, 226, 0.5);
 }
 
 /* ── Reset ─────────────────────────────────────────────────────────────────── */
@@ -217,14 +310,14 @@ body {
   text-transform: uppercase;
 }
 
-.badge-api-ok    { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
-.badge-api-stale { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
-.badge-api-error { background: rgba(239,68,68,0.15);  color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
-.badge-api-offline { background: rgba(107,114,128,0.15); color: #9ca3af; border: 1px solid rgba(107,114,128,0.3); }
+.badge-api-ok    { background: var(--badge-api-ok-bg); color: var(--badge-api-ok-color); border: 1px solid var(--badge-api-ok-border); }
+.badge-api-stale { background: var(--badge-api-stale-bg); color: var(--badge-api-stale-color); border: 1px solid var(--badge-api-stale-border); }
+.badge-api-error { background: var(--badge-api-error-bg); color: var(--badge-api-error-color); border: 1px solid var(--badge-api-error-border); }
+.badge-api-offline { background: var(--badge-api-offline-bg); color: var(--badge-api-offline-color); border: 1px solid var(--badge-api-offline-border); }
 
-.badge-poll-running { background: rgba(59,130,246,0.15); color: #93c5fd; border: 1px solid rgba(59,130,246,0.3); }
-.badge-poll-paused  { background: rgba(107,114,128,0.15); color: #9ca3af; border: 1px solid rgba(107,114,128,0.3); }
-.badge-poll-error   { background: rgba(239,68,68,0.15);  color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+.badge-poll-running { background: var(--badge-poll-running-bg); color: var(--badge-poll-running-color); border: 1px solid var(--badge-poll-running-border); }
+.badge-poll-paused  { background: var(--badge-poll-paused-bg); color: var(--badge-poll-paused-color); border: 1px solid var(--badge-poll-paused-border); }
+.badge-poll-error   { background: var(--badge-poll-error-bg); color: var(--badge-poll-error-color); border: 1px solid var(--badge-poll-error-border); }
 
 .price-error-msg {
   font-size: 10px;
@@ -356,7 +449,7 @@ body {
 
 .data-table td {
   padding: 8px 12px;
-  border-bottom: 1px solid rgba(45, 49, 84, 0.5);
+  border-bottom: 1px solid var(--table-border-bottom);
   vertical-align: middle;
 }
 
@@ -365,7 +458,7 @@ body {
 }
 
 .data-table tbody tr:hover {
-  background: rgba(255,255,255,0.02);
+  background: var(--table-hover-bg);
 }
 
 /* Table legend */
@@ -484,6 +577,9 @@ body {
 
 .btn-success   { background: rgba(16,185,129,0.9); color: #fff; font-weight: 600; }
 .btn-success:hover:not(:disabled) { background: #10b981; }
+
+.btn-danger    { background: var(--profit-negative); color: #fff; font-weight: 600; }
+.btn-danger:hover:not(:disabled) { opacity: 0.9; }
 
 .btn-warning   { background: rgba(245,158,11,0.2); color: #fbbf24; border-color: rgba(245,158,11,0.4); }
 .btn-warning:hover:not(:disabled) { background: rgba(245,158,11,0.3); }

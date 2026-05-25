@@ -22,6 +22,19 @@ const TABS: { id: Tab; label: string }[] = [
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<Tab>('monitor')
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    const saved = localStorage.getItem('theme')
+    return (saved === 'light' || saved === 'dark') ? saved : 'dark'
+  })
+
+  React.useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    localStorage.setItem('theme', theme)
+  }, [theme])
+
+  const toggleTheme = useCallback(() => {
+    setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
+  }, [])
   const {
     appData,
     currentPrice,
@@ -92,6 +105,8 @@ export default function App() {
         pollingStatus={pollingStatus}
         onRefresh={handleRefresh}
         onTogglePolling={handleTogglePolling}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
 
       <nav className="tab-bar">

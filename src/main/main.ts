@@ -1,7 +1,7 @@
 import { app, BrowserWindow } from 'electron'
 import path from 'path'
 import { is } from '@electron-toolkit/utils'
-import { initDatabase, getGrids, getSettings, addPriceSnapshot, updateGrid, getLatestPriceSnapshot } from './db/database'
+import { initDatabase, getGrids, getSettings, addPriceSnapshot, updateGrid, getLatestPriceSnapshot, getDbPath } from './db/database'
 import { registerIpcHandlers } from './ipc'
 import {
   initPolling,
@@ -38,6 +38,10 @@ function createWindow(): void {
     mainWindow?.show()
   })
 
+  mainWindow.on('closed', () => {
+    mainWindow = null
+  })
+
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
     mainWindow.webContents.openDevTools()
@@ -50,15 +54,17 @@ async function handlePollResult(result: PollResult): Promise<void> {
   const { snapshot, error, fetchedAt } = result
 
   if (error || !snapshot) {
-    // Send error to renderer
-    mainWindow?.webContents.send('price:updated', {
-      snapshot: null,
-      fetchedAt,
-      error: error ?? 'Unknown error',
-      isStale: false,
-      updatedGrids: []
-    })
-    mainWindow?.webContents.send('polling:statusChanged', getPollingStatus())
+    // Send error to renderer — include current grids so the UI doesn't lose them
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('price:updated', {
+        snapshot: null,
+        fetchedAt,
+        error: error ?? 'Unknown error',
+        isStale: false,
+        updatedGrids: getGrids()
+      })
+      mainWindow.webContents.send('polling:statusChanged', getPollingStatus())
+    }
     return
   }
 
@@ -108,32 +114,47 @@ async function handlePollResult(result: PollResult): Promise<void> {
     updatedGrids = getGrids()
   }
 
-  mainWindow?.webContents.send('price:updated', {
-    snapshot,
-    fetchedAt: snapshot.fetchedAt,
-    isStale,
-    updatedGrids
-  })
-  mainWindow?.webContents.send('polling:statusChanged', getPollingStatus())
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('price:updated', {
+      snapshot,
+      fetchedAt: snapshot.fetchedAt,
+      isStale,
+      updatedGrids
+    })
+    mainWindow.webContents.send('polling:statusChanged', getPollingStatus())
+  }
 }
 
-app.whenReady().then(async () => {
-  await initDatabase(app.getPath('userData'))
-  registerIpcHandlers()
-  createWindow()
+const gotTheLock = app.requestSingleInstanceLock()
 
-  // Initialize polling
-  const settings = getSettings()
-  initPolling(settings.apiUrl, settings.pollIntervalSeconds, async (result) => {
-    await handlePollResult(result)
+if (!gotTheLock) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.focus()
+    }
   })
-  startPolling()
-})
+
+  app.whenReady().then(async () => {
+    await initDatabase(app.getPath('userData'))
+    console.log('Database path:', getDbPath(app.getPath('userData')))
+    console.log('Loaded grids count:', getGrids().length)
+    registerIpcHandlers()
+    createWindow()
+
+    // Initialize polling
+    const settings = getSettings()
+    initPolling(settings.apiUrl, settings.pollIntervalSeconds, async (result) => {
+      await handlePollResult(result)
+    })
+    startPolling()
+  })
+}
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit()
-  }
+  app.quit()
 })
 
 app.on('activate', () => {

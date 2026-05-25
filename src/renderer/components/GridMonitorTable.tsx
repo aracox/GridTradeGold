@@ -28,6 +28,7 @@ export function GridMonitorTable({
   const [buyDialog, setBuyDialog] = useState<Grid | null>(null)
   const [sellDialog, setSellDialog] = useState<Grid | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
+  const [isClearing, setIsClearing] = useState(false)
 
   const handleMarkBought = async (form: MarkBoughtForm) => {
     if (!buyDialog) return
@@ -57,6 +58,22 @@ export function GridMonitorTable({
     }
   }
 
+  const handleClearAll = async () => {
+    if (!window.confirm('Are you sure you want to clear all active grids? This cannot be undone.')) {
+      return
+    }
+    setIsClearing(true)
+    try {
+      await window.gridTradeAPI.saveGrids([])
+      onDataChanged()
+    } catch (err) {
+      console.error('Failed to clear grids:', err)
+      alert('Failed to clear grids: ' + err)
+    } finally {
+      setIsClearing(false)
+    }
+  }
+
   if (grids.length === 0) {
     return (
       <div className="panel">
@@ -79,6 +96,14 @@ export function GridMonitorTable({
           {grids.filter((g) => g.status !== 'DISABLED').length} active /{' '}
           {grids.length} total
         </span>
+        <button
+          className="btn btn-xs btn-danger"
+          style={{ marginLeft: 'auto' }}
+          onClick={handleClearAll}
+          disabled={isClearing}
+        >
+          {isClearing ? 'Clearing...' : 'Clear All Grids'}
+        </button>
       </div>
 
       <div className="table-scroll">

@@ -35,6 +35,7 @@ const api = {
   openDataFolder: () => ipcRenderer.invoke('export:openDataFolder'),
   exportJsonBackup: () => ipcRenderer.invoke('export:jsonBackup'),
   exportCsv: () => ipcRenderer.invoke('export:csv'),
+  quitApp: () => ipcRenderer.invoke('app:quit'),
   onPriceUpdated: (cb: (data: object) => void) => {
     const handler = (_: unknown, data: object) => cb(data)
     ipcRenderer.on('price:updated', handler)

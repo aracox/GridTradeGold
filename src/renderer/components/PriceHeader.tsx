@@ -10,6 +10,8 @@ interface PriceHeaderProps {
   pollingStatus: PollingStatus
   onRefresh: () => void
   onTogglePolling: () => void
+  theme: 'dark' | 'light'
+  onToggleTheme: () => void
 }
 
 export function PriceHeader({
@@ -19,7 +21,9 @@ export function PriceHeader({
   priceError,
   pollingStatus,
   onRefresh,
-  onTogglePolling
+  onTogglePolling,
+  theme,
+  onToggleTheme
 }: PriceHeaderProps) {
   const apiStatus = priceError
     ? 'error'
@@ -104,6 +108,9 @@ export function PriceHeader({
         </div>
         {priceError && <div className="price-error-msg">{priceError}</div>}
         <div className="header-actions">
+          <button className="btn btn-sm btn-secondary" onClick={onToggleTheme} title="Toggle Theme">
+            {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+          </button>
           <button className="btn btn-sm btn-secondary" onClick={onRefresh}>
             ↻ Refresh
           </button>
@@ -112,6 +119,13 @@ export function PriceHeader({
             onClick={onTogglePolling}
           >
             {pollingStatus.status === 'paused' ? '▶ Resume' : '⏸ Pause'}
+          </button>
+          <button
+            className="btn btn-sm btn-danger"
+            onClick={() => window.gridTradeAPI.quitApp()}
+            title="Quit Application"
+          >
+            ⏻ Quit
           </button>
         </div>
       </div>
