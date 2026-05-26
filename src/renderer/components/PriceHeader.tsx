@@ -46,19 +46,6 @@ export function PriceHeader({
       <div className="price-header-center">
         {currentPrice ? (
           <div className="price-boxes">
-            <div className="price-box price-box-buy">
-              <div className="price-box-label">You BUY at (HSH Sell)</div>
-              <div className="price-box-value">{formatPrice(currentPrice.shopSellPrice)}</div>
-              <div
-                className={`price-change ${
-                  (currentPrice.sellChange ?? 0) >= 0 ? 'change-positive' : 'change-negative'
-                }`}
-                title="Daily change in Thai Baht — difference from yesterday's closing price"
-              >
-                {formatChange(currentPrice.sellChange)}
-                <span className="change-unit"> ฿/day</span>
-              </div>
-            </div>
             <div className="price-box price-box-sell">
               <div className="price-box-label">You SELL at (HSH Buy)</div>
               <div className="price-box-value">{formatPrice(currentPrice.shopBuyPrice)}</div>
@@ -69,6 +56,19 @@ export function PriceHeader({
                 title="Daily change in Thai Baht — difference from yesterday's closing price"
               >
                 {formatChange(currentPrice.buyChange)}
+                <span className="change-unit"> ฿/day</span>
+              </div>
+            </div>
+            <div className="price-box price-box-buy">
+              <div className="price-box-label">You BUY at (HSH Sell)</div>
+              <div className="price-box-value">{formatPrice(currentPrice.shopSellPrice)}</div>
+              <div
+                className={`price-change ${
+                  (currentPrice.sellChange ?? 0) >= 0 ? 'change-positive' : 'change-negative'
+                }`}
+                title="Daily change in Thai Baht — difference from yesterday's closing price"
+              >
+                {formatChange(currentPrice.sellChange)}
                 <span className="change-unit"> ฿/day</span>
               </div>
             </div>

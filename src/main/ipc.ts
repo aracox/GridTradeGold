@@ -26,6 +26,11 @@ import {
   fetchAndNotify,
   setPollingInterval
 } from './services/pollingService'
+import {
+  refreshMarketContext,
+  runMarketAnalysis
+} from './services/marketContextService'
+import { getDb } from './db/database'
 
 export type MarkBoughtForm = {
   actualBuyPrice: number
@@ -52,7 +57,10 @@ export function registerIpcHandlers(): void {
       grids: data.grids,
       trades: data.trades,
       transactions: data.transactions,
-      latestPrice
+      latestPrice,
+      marketNewsItems: data.marketNewsItems || [],
+      marketAnalysisReports: data.marketAnalysisReports || [],
+      marketSourceStatuses: data.marketSourceStatuses || []
     }
   })
 
@@ -276,5 +284,28 @@ export function registerIpcHandlers(): void {
   // ─── App Control ────────────────────────────────────────────────────────────
   ipcMain.handle('app:quit', () => {
     app.quit()
+  })
+
+  // ─── Market Analysis & Context ───────────────────────────────────────────────
+  ipcMain.handle('marketContext:refresh', async (_, force?: boolean) => {
+    return await refreshMarketContext(force)
+  })
+
+  ipcMain.handle('marketAnalysis:runAnalysis', async () => {
+    return await runMarketAnalysis()
+  })
+
+  ipcMain.handle('marketAnalysis:getReports', async () => {
+    return getDb().data.marketAnalysisReports || []
+  })
+
+  ipcMain.handle('marketAnalysis:getLatestReport', async () => {
+    const reports = getDb().data.marketAnalysisReports || []
+    if (reports.length === 0) return null
+    return reports[reports.length - 1]
+  })
+
+  ipcMain.handle('marketAnalysis:useSuggestedMode', async (_, mode: string) => {
+    return await updateSettings({ defaultGridMode: mode as any })
   })
 }

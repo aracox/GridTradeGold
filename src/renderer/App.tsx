@@ -8,12 +8,14 @@ import { TradeHistoryTable } from './components/TradeHistoryTable'
 import { TransactionTable } from './components/TransactionTable'
 import { SettingsPanel } from './components/SettingsPanel'
 import { DataManagementPanel } from './components/DataManagementPanel'
+import { MarketAnalysisPanel } from './components/MarketAnalysisPanel'
 
-type Tab = 'monitor' | 'setup' | 'trades' | 'transactions' | 'settings' | 'data'
+type Tab = 'monitor' | 'setup' | 'analysis' | 'trades' | 'transactions' | 'settings' | 'data'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'monitor', label: 'Grid Monitor' },
   { id: 'setup', label: 'Grid Setup' },
+  { id: 'analysis', label: 'Market Analysis' },
   { id: 'trades', label: 'Trade History' },
   { id: 'transactions', label: 'Transactions' },
   { id: 'settings', label: 'Settings' },
@@ -146,6 +148,14 @@ export default function App() {
             settings={appData.settings}
             currentPrice={currentPrice}
             onDataChanged={handleDataChanged}
+          />
+        </div>
+        <div style={{ display: activeTab === 'analysis' ? 'block' : 'none' }}>
+          <MarketAnalysisPanel
+            appData={appData}
+            currentPrice={currentPrice}
+            onDataChanged={handleDataChanged}
+            onNavigateSetup={() => setActiveTab('setup')}
           />
         </div>
         <div style={{ display: activeTab === 'trades' ? 'block' : 'none' }}>

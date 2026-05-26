@@ -112,6 +112,7 @@ export function GridMonitorTable({
             <tr>
               <th>Label</th>
               <th>Status</th>
+              <th>Side</th>
               <th title="Alert triggers when HSH Sell price drops to this level">Target Buy (฿)</th>
               <th title="Alert triggers when HSH Buy price rises to this level. Green = current price already above target (sell target met).">Target Sell (฿) 🟢</th>
               <th>Amount (฿)</th>
@@ -136,10 +137,22 @@ export function GridMonitorTable({
                       )}
                     </span>
                   </td>
+                  <td>
+                    {grid.side ? (
+                      grid.side === 'DOWNSIDE' ? 'Downside' : 'Upside'
+                    ) : (
+                      currentPrice && grid.targetBuyPrice < grid.targetSellPrice && grid.targetSellPrice <= currentPrice.shopSellPrice ? 'Downside' : 'N/A'
+                    )}
+                  </td>
                   <td className="mono">
                     <span
                       className={
-                        currentPrice && currentPrice.shopSellPrice <= grid.targetBuyPrice
+                        (grid.status === 'WAIT_BUY' || grid.status === 'BUY_HIT') &&
+                        currentPrice && (
+                          grid.side === 'UPSIDE'
+                            ? currentPrice.shopSellPrice >= grid.targetBuyPrice
+                            : currentPrice.shopSellPrice <= grid.targetBuyPrice
+                        )
                           ? 'text-buy-hit'
                           : ''
                       }
@@ -150,6 +163,7 @@ export function GridMonitorTable({
                   <td className="mono">
                     <span
                       className={
+                        (grid.status === 'BOUGHT' || grid.status === 'SELL_HIT') &&
                         currentPrice && currentPrice.shopBuyPrice >= grid.targetSellPrice
                           ? 'text-sell-hit'
                           : ''

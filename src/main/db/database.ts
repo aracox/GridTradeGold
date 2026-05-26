@@ -34,10 +34,45 @@ export async function initDatabase(userDataPath: string): Promise<void> {
     }
   }
   db = await JSONFilePreset<DatabaseSchema>(dbPath, defaultData)
+  
+  let migrated = false
+  if (!db.data.settings) {
+    db.data.settings = { ...DEFAULT_DATA.settings }
+    migrated = true
+  }
+  
+  if (!db.data.settings.defaultGridMode) {
+    db.data.settings.defaultGridMode = 'DOWNSIDE_BUY_THE_DIP'
+    migrated = true
+  }
+
+  if (!db.data.settings.externalMarketData) {
+    db.data.settings.externalMarketData = { ...DEFAULT_DATA.settings.externalMarketData }
+    migrated = true
+  }
+
+  if (!db.data.marketNewsItems) {
+    db.data.marketNewsItems = []
+    migrated = true
+  }
+
+  if (!db.data.marketAnalysisReports) {
+    db.data.marketAnalysisReports = []
+    migrated = true
+  }
+
+  if (!db.data.marketSourceStatuses) {
+    db.data.marketSourceStatuses = []
+    migrated = true
+  }
+  
+  if (migrated) {
+    db.data.metadata.updatedAt = new Date().toISOString()
+  }
   await db.write()
 }
 
-function getDb(): DbInstance {
+export function getDb(): DbInstance {
   if (!db) throw new Error('Database not initialized. Call initDatabase first.')
   return db
 }

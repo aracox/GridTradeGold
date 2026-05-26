@@ -36,6 +36,11 @@ const api = {
   exportJsonBackup: () => ipcRenderer.invoke('export:jsonBackup'),
   exportCsv: () => ipcRenderer.invoke('export:csv'),
   quitApp: () => ipcRenderer.invoke('app:quit'),
+  refreshMarketContext: (force?: boolean) => ipcRenderer.invoke('marketContext:refresh', force),
+  runMarketAnalysis: () => ipcRenderer.invoke('marketAnalysis:runAnalysis'),
+  getMarketReports: () => ipcRenderer.invoke('marketAnalysis:getReports'),
+  getLatestMarketReport: () => ipcRenderer.invoke('marketAnalysis:getLatestReport'),
+  useSuggestedMode: (mode: string) => ipcRenderer.invoke('marketAnalysis:useSuggestedMode', mode),
   onPriceUpdated: (cb: (data: object) => void) => {
     const handler = (_: unknown, data: object) => cb(data)
     ipcRenderer.on('price:updated', handler)

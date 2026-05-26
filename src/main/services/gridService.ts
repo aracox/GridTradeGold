@@ -53,7 +53,12 @@ export function evaluateGridHits(
   for (const grid of grids) {
     if (!grid.enabled) continue
 
-    if (grid.status === 'WAIT_BUY' && price.shopSellPrice <= grid.targetBuyPrice) {
+    const isUpside = grid.side === 'UPSIDE'
+    const isBuyTriggered = isUpside
+      ? price.shopSellPrice >= grid.targetBuyPrice
+      : price.shopSellPrice <= grid.targetBuyPrice
+
+    if (grid.status === 'WAIT_BUY' && isBuyTriggered) {
       const lastAlert = grid.lastAlertAt ? new Date(grid.lastAlertAt).getTime() : 0
       const shouldAlert = now - lastAlert >= cooldownMs
       results.push({ gridId: grid.id, newStatus: 'BUY_HIT', shouldAlert })

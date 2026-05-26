@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react'
-import type { Grid, AppSettings, GoldPriceSnapshot } from '../types/domain'
+import type { Grid, AppSettings, GoldPriceSnapshot, GridMode } from '../types/domain'
 import { formatPrice } from '../utils/format'
 import { NumericInput } from './NumericInput'
 
@@ -15,34 +15,130 @@ interface GridRow {
   targetBuyPrice: number
   targetSellPrice: number
   amountBaht: number
+  gridMode?: GridMode
+  side?: 'DOWNSIDE' | 'UPSIDE'
 }
 
 function roundToNearest(value: number, step: number): number {
   return Math.round(value / step) * step
 }
 
-function generateGridsLocally(
-  basePrice: number,
-  stepPercent: number,
-  gridCount: number,
-  amountPerGrid: number,
+interface GenerateParams {
+  basePrice: number
+  stepPercent: number
+  gridCount: number
+  amountPerGrid: number
   priceRounding: number
-): GridRow[] {
+  gridMode: GridMode
+}
+
+function generateDownsideGrids(params: GenerateParams): GridRow[] {
+  const { basePrice, stepPercent, gridCount, amountPerGrid, priceRounding, gridMode } = params
   const step = stepPercent / 100
   const rows: GridRow[] = []
-  let prevPrice = basePrice
+  let upperPrice = basePrice
   for (let i = 0; i < gridCount; i++) {
-    const targetBuyPrice = roundToNearest(prevPrice * (1 - step), priceRounding)
-    const targetSellPrice = roundToNearest(prevPrice, priceRounding)
+    const targetBuyPrice = roundToNearest(upperPrice * (1 - step), priceRounding)
+    let targetSellPrice = roundToNearest(upperPrice, priceRounding)
+    if (targetSellPrice <= targetBuyPrice) {
+      targetSellPrice = targetBuyPrice + priceRounding
+    }
     rows.push({
-      id: `preview-${i}`,
+      id: `preview-d-${i}-${Date.now()}`,
       label: `G${i + 1}`,
       targetBuyPrice,
       targetSellPrice,
-      amountBaht: amountPerGrid
+      amountBaht: amountPerGrid,
+      gridMode,
+      side: 'DOWNSIDE'
     })
-    prevPrice = targetBuyPrice
+    upperPrice = targetBuyPrice
   }
+  return rows
+}
+
+function generateUpsideGrids(params: GenerateParams): GridRow[] {
+  const { basePrice, stepPercent, gridCount, amountPerGrid, priceRounding, gridMode } = params
+  const step = stepPercent / 100
+  const rows: GridRow[] = []
+  let lowerPrice = basePrice
+  for (let i = 0; i < gridCount; i++) {
+    const targetBuyPrice = roundToNearest(lowerPrice * (1 + step), priceRounding)
+    let targetSellPrice = roundToNearest(targetBuyPrice * (1 + step), priceRounding)
+    if (targetSellPrice <= targetBuyPrice) {
+      targetSellPrice = targetBuyPrice + priceRounding
+    }
+    rows.push({
+      id: `preview-u-${i}-${Date.now()}`,
+      label: `G${i + 1}`,
+      targetBuyPrice,
+      targetSellPrice,
+      amountBaht: amountPerGrid,
+      gridMode,
+      side: 'UPSIDE'
+    })
+    lowerPrice = targetBuyPrice
+  }
+  return rows
+}
+
+function generateCenteredGrids(params: GenerateParams): GridRow[] {
+  const { gridCount } = params
+  let downsideCount = 0
+  let upsideCount = 0
+  if (gridCount % 2 === 0) {
+    downsideCount = gridCount / 2
+    upsideCount = gridCount / 2
+  } else {
+    downsideCount = Math.ceil(gridCount / 2)
+    upsideCount = Math.floor(gridCount / 2)
+  }
+
+  const downsideRows = generateDownsideGrids({ ...params, gridCount: downsideCount }).map((r, i) => ({
+    ...r,
+    label: `D${i + 1}`
+  }))
+
+  const upsideRows = generateUpsideGrids({ ...params, gridCount: upsideCount }).map((r, i) => ({
+    ...r,
+    label: `U${i + 1}`
+  }))
+
+  return [...downsideRows, ...upsideRows]
+}
+
+function generateGrids(params: GenerateParams): GridRow[] {
+  let rows: GridRow[] = []
+  switch (params.gridMode) {
+    case 'DOWNSIDE_BUY_THE_DIP':
+      rows = generateDownsideGrids(params)
+      break
+    case 'UPSIDE_BREAKOUT':
+      rows = generateUpsideGrids(params)
+      break
+    case 'CENTERED':
+      rows = generateCenteredGrids(params)
+      break
+    default:
+      rows = generateDownsideGrids(params)
+  }
+
+  // Validate every grid
+  rows.forEach((r) => {
+    if (r.targetBuyPrice <= 0) {
+      throw new Error(`Invalid buy price generated: ${r.targetBuyPrice}`)
+    }
+    if (r.targetSellPrice <= 0) {
+      throw new Error(`Invalid sell price generated: ${r.targetSellPrice}`)
+    }
+    if (r.targetSellPrice <= r.targetBuyPrice) {
+      throw new Error(`Target sell price (${r.targetSellPrice}) must be greater than target buy price (${r.targetBuyPrice})`)
+    }
+    if (r.amountBaht <= 0) {
+      throw new Error(`Invalid amount: ${r.amountBaht}`)
+    }
+  })
+
   return rows
 }
 
@@ -51,9 +147,14 @@ export function GridSetupPanel({ settings, currentPrice, onDataChanged }: GridSe
   const [gridCount, setGridCount] = useState(settings.defaultGridCount)
   const [amountPerGrid, setAmountPerGrid] = useState(settings.defaultAmountPerGrid)
   const [priceRounding, setPriceRounding] = useState(settings.priceRounding)
+  const [gridMode, setGridMode] = useState<GridMode>(settings.defaultGridMode || 'DOWNSIDE_BUY_THE_DIP')
   const [previewRows, setPreviewRows] = useState<GridRow[]>([])
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [saveError, setSaveError] = useState<string | null>(null)
+
+  React.useEffect(() => {
+    setGridMode(settings.defaultGridMode || 'DOWNSIDE_BUY_THE_DIP')
+  }, [settings.defaultGridMode])
 
   const handleGenerate = useCallback(() => {
     const base = currentPrice?.shopSellPrice
@@ -61,15 +162,27 @@ export function GridSetupPanel({ settings, currentPrice, onDataChanged }: GridSe
       alert('No current price available. Please wait for price data.')
       return
     }
-    const rows = generateGridsLocally(base, stepPercent, gridCount, amountPerGrid, priceRounding)
-    setPreviewRows(rows)
-  }, [currentPrice, stepPercent, gridCount, amountPerGrid, priceRounding])
+    try {
+      const rows = generateGrids({
+        basePrice: base,
+        stepPercent,
+        gridCount,
+        amountPerGrid,
+        priceRounding,
+        gridMode
+      })
+      setPreviewRows(rows)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : String(err))
+    }
+  }, [currentPrice, stepPercent, gridCount, amountPerGrid, priceRounding, gridMode])
 
   const handleReset = useCallback(() => {
     setStepPercent(settings.defaultStepPercent)
     setGridCount(settings.defaultGridCount)
     setAmountPerGrid(settings.defaultAmountPerGrid)
     setPriceRounding(settings.priceRounding)
+    setGridMode(settings.defaultGridMode || 'DOWNSIDE_BUY_THE_DIP')
     setPreviewRows([])
   }, [settings])
 
@@ -96,16 +209,29 @@ export function GridSetupPanel({ settings, currentPrice, onDataChanged }: GridSe
         amountBaht: row.amountBaht,
         status: 'WAIT_BUY',
         enabled: true,
+        gridMode: row.gridMode,
+        side: row.side,
         createdAt: now,
         updatedAt: now
       }))
+
+      // Post-generation validation
+      grids.forEach((g) => {
+        if (g.targetBuyPrice <= 0) throw new Error('Target buy price must be > 0')
+        if (g.targetSellPrice <= 0) throw new Error('Target sell price must be > 0')
+        if (g.targetSellPrice <= g.targetBuyPrice) throw new Error('Target sell price must be > buy price')
+        if (g.amountBaht <= 0) throw new Error('Amount must be > 0')
+        if (g.status !== 'WAIT_BUY') throw new Error('Status must be WAIT_BUY')
+        if (!g.enabled) throw new Error('Grid must be enabled')
+      })
+
       await window.gridTradeAPI.saveGrids(grids)
       setSaveStatus('saved')
       onDataChanged()
       setTimeout(() => setSaveStatus('idle'), 2000)
     } catch (err) {
       setSaveStatus('error')
-      setSaveError(String(err))
+      setSaveError(err instanceof Error ? err.message : String(err))
     }
   }, [previewRows, onDataChanged])
 
@@ -124,6 +250,25 @@ export function GridSetupPanel({ settings, currentPrice, onDataChanged }: GridSe
 
       <div className="setup-form">
         <div className="form-row">
+          <div className="form-group" style={{ display: 'flex', flexDirection: 'column' }}>
+            <label>Grid Mode</label>
+            <select
+              className="input"
+              value={gridMode}
+              onChange={(e) => setGridMode(e.target.value as GridMode)}
+              style={{
+                height: '33px',
+                padding: '5px 10px',
+                minWidth: '130px',
+                boxSizing: 'border-box'
+              }}
+            >
+              <option value="DOWNSIDE_BUY_THE_DIP">Buy the Dip</option>
+              <option value="UPSIDE_BREAKOUT">Breakout</option>
+              <option value="CENTERED">Centered</option>
+            </select>
+          </div>
+
           <div className="form-group">
             <label>Step % per grid</label>
             <NumericInput
